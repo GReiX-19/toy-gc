@@ -16,7 +16,7 @@ target_include_directories(toygc INTERFACE
 target_compile_features(toygc INTERFACE cxx_std_23)
 
 option(TOYGC_BUILD_TESTS "Build toygc tests" OFF)
-option(TOYGC_BUILD_EXAMPLES "Build toygc examples" OFF)
+option(TOYGC_BUILD_EXAMPLES "Build toygc examples" ON)
 
 if (TOYGC_BUILD_TESTS)
     enable_testing()

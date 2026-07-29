@@ -2,6 +2,7 @@
 
 #include "object.hpp"
 #include "visitor.hpp"
+#include "markVisitor.hpp"
 
 #include <vector>
 #include <algorithm>
@@ -41,10 +42,46 @@ namespace toygc {
         std::size_t objectCount() const { return objects.size(); }
         std::size_t rootCount() const { return roots.size(); }
 
+        void mark() {
+            std::vector<Object*> worklist;
+            MarkVisitor visitor(worklist);
+
+            for (Object* root : roots) {
+                if (root != nullptr and !root->marked) {
+                    root->marked = true;
+                    worklist.push_back(root);
+                }
+            }
+
+            while (!worklist.empty()) {
+                Object* obj = worklist.back();
+                worklist.pop_back();
+                obj->trace(visitor);
+            }
+        }
+
+        void sweep() {
+            objects.erase(
+                std::remove_if(objects.begin(), objects.end(), [](Object* _obj) {
+                    if (!_obj->marked) {
+                        delete _obj;
+                        return true;
+                    }
+                    _obj->marked = false;
+                    return false;
+                    }),
+                objects.end());
+        }
+
+        void collect() {
+            mark();
+            sweep();
+        }
+
     private:
         std::vector<Object*> objects;
         std::vector<Object*> roots;
 
-    }
+    };
 
 }

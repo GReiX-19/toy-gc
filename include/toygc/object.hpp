@@ -10,7 +10,7 @@ namespace toygc {
     public:
         virtual ~Object() = default;
 
-        virtual void trace(Visitor& _visitor) = 0;
+        virtual void trace(Visitor& _visitor) const = 0;
 
         bool marked = false;
 
