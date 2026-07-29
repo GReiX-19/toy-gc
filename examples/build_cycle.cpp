@@ -1,6 +1,7 @@
 #include <toygc/heap.hpp>
 #include <toygc/object.hpp>
 #include <toygc/visitor.hpp>
+#include <toygc/types/pair.hpp>
 #include <iostream>
 
 class Node : public toygc::Object {
@@ -42,4 +43,15 @@ int main() {
     heap.collect();
     std::cout << "After collect:  " << heap.objectCount()
         << " objects (B and C should BOTH be gone, despite pointing at each other)\n";
+
+    toygc::Pair* p1 = heap.allocate<toygc::Pair>();
+    toygc::Pair* p2 = heap.allocate<toygc::Pair>();
+    p1->first = p2;
+    p2->second = p1;
+
+    heap.addRoot(p1);
+    std::cout << "Before collect: " << heap.objectCount() << " objects\n";
+    heap.collect();
+    std::cout << "After collect:  " << heap.objectCount()
+        << " objects (p1 and p2 should survive, since p1 is rooted and reaches p2\n";
 }
