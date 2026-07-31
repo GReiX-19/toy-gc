@@ -50,8 +50,12 @@ int main() {
     p2->second = p1;
 
     heap.addRoot(p1);
-    std::cout << "Before collect: " << heap.objectCount() << " objects\n";
+    std::cout << "Before collect: " << heap.objectCount() << " objects\n"; // 3 objects
     heap.collect();
     std::cout << "After collect:  " << heap.objectCount()
-        << " objects (p1 and p2 should survive, since p1 is rooted and reaches p2\n";
+        << " objects (p1 and p2 should survive, since p1 is rooted and reaches p2\n"; // 3 objects
+
+    heap.removeRoot(p1);
+    heap.collect();
+    std::cout << "After collect:  " << heap.objectCount() << std::endl; //lasts one object (a) because we no longer can't reach p1 and therefore p2 too  
 }
