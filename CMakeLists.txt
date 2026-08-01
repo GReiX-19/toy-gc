@@ -10,7 +10,7 @@ add_library(toygc::toygc ALIAS toygc)
 
 target_include_directories(toygc INTERFACE
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-    $<INSTALL_INTERFACE:include>
+    $<INSTALL_INTERFACE:include> 
 )
 
 target_compile_features(toygc INTERFACE cxx_std_23)
