@@ -3,6 +3,7 @@
 #include <toygc/object.hpp>
 #include <toygc/visitor.hpp>
 #include <toygc/types/pair.hpp>
+#include <toygc/types/array.hpp>
 
 namespace {
 
@@ -77,4 +78,51 @@ TEST_CASE("removing root allows cycle to be collected", "[gc][mark-sweep][cycle]
     heap.collect();
 
     REQUIRE(heap.objectCount() == 0);
+}
+
+TEST_CASE("array elements survive when array is rooted", "[gc][array]") {
+    toygc::Heap heap;
+    toygc::Array* arr = heap.allocate<toygc::Array>();
+    Node* n1 = heap.allocate<Node>();
+    Node* n2 = heap.allocate<Node>();
+
+    arr->push(n1);
+    arr->push(n2);
+
+    heap.addRoot(arr);
+    heap.collect();
+
+    REQUIRE(heap.objectCount() == 3);
+}
+
+TEST_CASE("element only reachable through array is collected once slot is cleared", "[gc][array]") {
+    toygc::Heap heap;
+    toygc::Array* arr = heap.allocate<toygc::Array>();
+    Node* n1 = heap.allocate<Node>();
+
+    arr->push(n1);
+    heap.addRoot(arr);
+    heap.collect();
+
+    REQUIRE(heap.objectCount() == 2);
+
+    arr->at(0) = nullptr;
+    heap.collect();
+
+    REQUIRE(heap.objectCount() == 1);
+}
+
+TEST_CASE("independently rooted element survives even after array slot is cleared", "[gc][array]") {
+    toygc::Heap heap;
+    toygc::Array* arr = heap.allocate<toygc::Array>();
+    Node* n1 = heap.allocate<Node>();
+
+    arr->push(n1);
+    heap.addRoot(arr);
+    heap.addRoot(n1);
+
+    arr->at(0) = nullptr;
+    heap.collect();
+
+    REQUIRE(heap.objectCount() == 2);
 }
