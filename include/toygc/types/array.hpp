@@ -11,7 +11,6 @@ namespace toygc {
 	class Array : public Object {
 	public:
 		Array() = default;
-		explicit Array(std::size_t _size) : m_elements(_size) {}
 
 		std::size_t size() const {
 			return m_elements.size();
