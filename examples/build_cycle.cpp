@@ -41,7 +41,7 @@ int main() {
     heap.addRoot(ar1);
 
     std::cout << "Before collection: " << heap.objectCount() << " objects\n"; //6
-    heap.collect();
+    heap.fullCollect();
     std::cout << "After collection: " << heap.objectCount() << " objects\n"; //6
 
     ar1->at(0) = nullptr;
@@ -50,7 +50,7 @@ int main() {
     std::cout << "----------------------\n";
 
     std::cout << "Before collection: " << heap.objectCount() << " objects\n"; //6
-    heap.collect();
+    heap.fullCollect();
     std::cout << "After collection: " << heap.objectCount() << " objects\n"; //5 (n3 is freed)
 
     const auto& stats = heap.getStats();

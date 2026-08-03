@@ -1,6 +1,7 @@
 #pragma once
 
 #include "visitor.hpp"
+#include <cstdint>
 
 namespace toygc {
 
@@ -16,6 +17,8 @@ namespace toygc {
 
     private:
         friend class Heap;
+        bool isOld = false;
+        int32_t survivedCollections = 0;
 
     };
 

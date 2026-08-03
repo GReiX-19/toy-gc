@@ -1,21 +1,18 @@
 #pragma once
 
 #include "object.hpp"
-
 #include <type_traits>
 
 namespace toygc {
 
+    class Heap;
+
     template<typename T>
     class Ref {
-        static_assert(std::is_base_of_v<Object, T>,
-            "Ref<T> requires T to derive from Object");
-
-        T* m_ptr = nullptr;
     public:
         Ref() = default;
-        Ref(T* _p) : m_ptr(_p) {}
-        Ref(std::nullptr_t) : m_ptr(nullptr) {}
+        explicit Ref(Object* _owner) : m_owner(_owner) {};
+        Ref(Object* _owner, T* _p) : m_ptr(_p), m_owner(_owner) {}
 
         T* operator->() const { return m_ptr; };
         T& operator*() const { return *m_ptr; };
@@ -32,6 +29,11 @@ namespace toygc {
 
         bool operator==(const Ref& _other) const { return m_ptr == _other.m_ptr; }
         bool operator!=(const Ref& _other) const { return m_ptr != _other.m_ptr; }
+    private:
+        static_assert(std::is_base_of_v<Object, T>, "Ref<T> requires T to derive from Object");
+
+        T* m_ptr = nullptr;
+        Object* m_owner = nullptr;
     };
 
 }

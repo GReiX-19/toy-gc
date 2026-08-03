@@ -11,13 +11,16 @@ namespace toygc {
 	class Array : public Object {
 	public:
 		Array() = default;
+		Array(size_t _initialSize) {
+			m_elements.reserve(_initialSize);
+		}
 
 		std::size_t size() const {
 			return m_elements.size();
 		}
 
-		void push(Ref<Object> _obj) {
-			m_elements.push_back(_obj);
+		void push(Object* _obj) {
+			m_elements.push_back(Ref<Object>(this, _obj));
 		}
 
 		Ref<Object>& at(std::size_t _idx) {

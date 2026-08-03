@@ -8,10 +8,8 @@ namespace toygc {
 
     class Pair : public Object {
     public:
-        Pair() = default;
-        Pair(Ref<Object> _first, Ref<Object> _second)
-            : first(_first), second(_second) {
-        }
+        Pair() : first(this), second(this) {}
+        Pair(Object* _first, Object* _second) : first(this, _first), second(this, _second) {}
 
         void trace(Visitor& _visitor) const override {
             if (first)

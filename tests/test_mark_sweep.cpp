@@ -24,7 +24,7 @@ TEST_CASE("rooted object survives collection", "[gc][mark-seep]") {
     Node* a = heap.allocate<Node>();
     heap.addRoot(a);
 
-    heap.collect();
+    heap.fullCollect();
 
     REQUIRE(heap.objectCount() == 1);
 }
@@ -33,7 +33,7 @@ TEST_CASE("unrooted object is collected", "[gc][mark-sweep]") {
     toygc::Heap heap;
     heap.allocate<Node>();
 
-    heap.collect();
+    heap.fullCollect();
 
     REQUIRE(heap.objectCount() == 0);
 }
@@ -45,7 +45,7 @@ TEST_CASE("unreachable cycle is collected", "[gc][mark-sweep][cycle]") {
     b->next = c;
     c->next = b;
 
-    heap.collect();
+    heap.fullCollect();
 
     REQUIRE(heap.objectCount() == 0);
 }
@@ -58,7 +58,7 @@ TEST_CASE("reachable cycle through a root survives", "[gc][mark-sweep][cycle]") 
     p1->second = p1;
     heap.addRoot(p1);
 
-    heap.collect();
+    heap.fullCollect();
 
     REQUIRE(heap.objectCount() == 2);
 }
@@ -70,12 +70,12 @@ TEST_CASE("removing root allows cycle to be collected", "[gc][mark-sweep][cycle]
     p1->first = p2;
     p1->second = p1;
     heap.addRoot(p1);
-    heap.collect();
+    heap.fullCollect();
 
     REQUIRE(heap.objectCount() == 2);
 
     heap.removeRoot(p1);
-    heap.collect();
+    heap.fullCollect();
 
     REQUIRE(heap.objectCount() == 0);
 }
@@ -90,7 +90,7 @@ TEST_CASE("array elements survive when array is rooted", "[gc][array]") {
     arr->push(n2);
 
     heap.addRoot(arr);
-    heap.collect();
+    heap.fullCollect();
 
     REQUIRE(heap.objectCount() == 3);
 }
@@ -102,12 +102,12 @@ TEST_CASE("element only reachable through array is collected once slot is cleare
 
     arr->push(n1);
     heap.addRoot(arr);
-    heap.collect();
+    heap.fullCollect();
 
     REQUIRE(heap.objectCount() == 2);
 
     arr->at(0) = nullptr;
-    heap.collect();
+    heap.fullCollect();
 
     REQUIRE(heap.objectCount() == 1);
 }
@@ -122,7 +122,7 @@ TEST_CASE("independently rooted element survives even after array slot is cleare
     heap.addRoot(n1);
 
     arr->at(0) = nullptr;
-    heap.collect();
+    heap.fullCollect();
 
     REQUIRE(heap.objectCount() == 2);
 }

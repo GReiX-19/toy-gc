@@ -24,7 +24,10 @@ namespace toygc {
         Heap& operator=(const Heap&) = delete;
 
         ~Heap() {
-            for (Object* obj : objects) {
+            for (Object* obj : youngObjects) {
+                delete obj;
+            }
+            for (Object* obj : oldObjects) {
                 delete obj;
             }
         }
@@ -34,7 +37,7 @@ namespace toygc {
             static_assert(std::is_base_of_v<Object, T>,
                 "Heap::allocate<T> requires T to derive from Object");
             T* obj = new T(std::forward<Args>(_args)...);
-            objects.push_back(obj);
+            youngObjects.push_back(obj);
             stats.totalObjectsAllocated++;
             return obj;
         }
@@ -47,10 +50,22 @@ namespace toygc {
             roots.erase(std::remove(roots.begin(), roots.end(), _obj), roots.end());
         }
 
-        std::size_t objectCount() const { return objects.size(); }
+        std::size_t objectCount() const { return youngObjects.size() + oldObjects.size(); }
         std::size_t rootCount() const { return roots.size(); }
 
         void mark() {
+
+        }
+
+        void sweep() {
+
+        }
+
+        void minorCollect() {
+
+        }
+
+        void fullCollect() {
             std::vector<Object*> worklist;
             MarkVisitor visitor(worklist);
 
@@ -66,30 +81,27 @@ namespace toygc {
                 worklist.pop_back();
                 obj->trace(visitor);
             }
-        }
 
-        void sweep() {
-            std::size_t before = objects.size();
+            auto sweepVector = [this](std::vector<Object*>& _vec) {
+                std::size_t before = _vec.size();
+                _vec.erase(
+                    std::remove_if(_vec.begin(), _vec.end(), [](Object* _obj) {
+                        if (!_obj->marked) {
+                            delete _obj;
+                            return true;
+                        }
+                        _obj->marked = false;
+                        return false;
+                        }),
+                    _vec.end());
 
-            objects.erase(
-                std::remove_if(objects.begin(), objects.end(), [](Object* _obj) {
-                    if (!_obj->marked) {
-                        delete _obj;
-                        return true;
-                    }
-                    _obj->marked = false;
-                    return false;
-                    }),
-                objects.end());
+                return before - _vec.size();
+                };
 
-            std::size_t freed = before - objects.size();
+            std::size_t freed = sweepVector(youngObjects) + sweepVector(oldObjects);
             stats.objectsFreedLastCollection = freed;
             stats.totalObjectsFreed += freed;
-        }
 
-        void collect() {
-            mark();
-            sweep();
             stats.collectionsRun++;
         }
 
@@ -98,10 +110,12 @@ namespace toygc {
         }
 
     private:
-        std::vector<Object*> objects;
+        std::vector<Object*> youngObjects;
+        std::vector<Object*> oldObjects;
         std::vector<Object*> roots;
         HeapStats stats;
 
+        static constexpr int32_t PROMOTIO_THRESHOLD = 3;
     };
 
 }
