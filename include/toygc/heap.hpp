@@ -10,6 +10,13 @@
 
 namespace toygc {
 
+    struct HeapStats {
+        std::size_t collectionsRun = 0;
+        std::size_t objectsFreedLastCollection = 0;
+        std::size_t totalObjectsFreed = 0;
+        std::size_t totalObjectsAllocated = 0;
+    };
+
     class Heap {
     public:
         Heap() = default;
@@ -28,6 +35,7 @@ namespace toygc {
                 "Heap::allocate<T> requires T to derive from Object");
             T* obj = new T(std::forward<Args>(_args)...);
             objects.push_back(obj);
+            stats.totalObjectsAllocated++;
             return obj;
         }
 
@@ -61,6 +69,8 @@ namespace toygc {
         }
 
         void sweep() {
+            std::size_t before = objects.size();
+
             objects.erase(
                 std::remove_if(objects.begin(), objects.end(), [](Object* _obj) {
                     if (!_obj->marked) {
@@ -71,16 +81,26 @@ namespace toygc {
                     return false;
                     }),
                 objects.end());
+
+            std::size_t freed = before - objects.size();
+            stats.objectsFreedLastCollection = freed;
+            stats.totalObjectsFreed += freed;
         }
 
         void collect() {
             mark();
             sweep();
+            stats.collectionsRun++;
+        }
+
+        const HeapStats& getStats() const {
+            return stats;
         }
 
     private:
         std::vector<Object*> objects;
         std::vector<Object*> roots;
+        HeapStats stats;
 
     };
 

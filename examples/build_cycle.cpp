@@ -52,4 +52,11 @@ int main() {
     std::cout << "Before collection: " << heap.objectCount() << " objects\n"; //6
     heap.collect();
     std::cout << "After collection: " << heap.objectCount() << " objects\n"; //5 (n3 is freed)
+
+    const auto& stats = heap.getStats();
+    std::cout << "\n---Heap stats---\n";
+    std::cout << "Collections run: " << stats.collectionsRun << "\n";
+    std::cout << "Objects freed (last collection): " << stats.objectsFreedLastCollection << "\n";
+    std::cout << "Total objects freed: " << stats.totalObjectsFreed << "\n";
+    std::cout << "Total objects ever allocated: " << stats.totalObjectsAllocated << "\n";
 }
