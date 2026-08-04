@@ -5,6 +5,7 @@
 #include "markVisitor.hpp"
 
 #include <vector>
+#include <unordered_set>
 #include <algorithm>
 #include <cstddef>
 
@@ -37,6 +38,7 @@ namespace toygc {
             static_assert(std::is_base_of_v<Object, T>,
                 "Heap::allocate<T> requires T to derive from Object");
             T* obj = new T(std::forward<Args>(_args)...);
+            obj->heap = this;
             youngObjects.push_back(obj);
             stats.totalObjectsAllocated++;
             return obj;
@@ -51,23 +53,66 @@ namespace toygc {
         }
 
         std::size_t objectCount() const { return youngObjects.size() + oldObjects.size(); }
+        std::size_t youngCount() const { return youngObjects.size(); }
+        std::size_t oldCount() const { return oldObjects.size(); }
         std::size_t rootCount() const { return roots.size(); }
 
-        void mark() {
-
-        }
-
-        void sweep() {
-
-        }
-
         void minorCollect() {
+            std::vector<Object*> worklist;
+            MarkVisitor visitor(worklist, true);
 
+            for (Object* root : roots) {
+                if (root != nullptr and !root->isOld and !root->marked) {
+                    root->marked = true;
+                    worklist.push_back(root);
+                }
+            }
+
+            for (Object* rememberedOwner : rememberedSet) {
+                rememberedOwner->trace(visitor);
+            }
+
+            while (!worklist.empty()) {
+                Object* obj = worklist.back();
+                worklist.pop_back();
+                obj->trace(visitor);
+            }
+
+            std::size_t before = youngObjects.size();
+            std::size_t survivors = 0;
+            std::vector<Object*> stillYoung;
+            stillYoung.reserve(youngObjects.size());
+
+            for (Object* obj : youngObjects) {
+                if (!obj->marked) {
+                    delete obj;
+                    continue;
+                }
+                survivors++;
+                obj->marked = false;
+                obj->survivedCollections++;
+
+                if (obj->survivedCollections >= PROMOTION_THRESHOLD) {
+                    obj->isOld = true;
+                    oldObjects.push_back(obj);
+                }
+                else {
+                    stillYoung.push_back(obj);
+                }
+            }
+
+            youngObjects = std::move(stillYoung);
+
+            stats.objectsFreedLastCollection = before - survivors;
+            stats.totalObjectsFreed += before - survivors;
+            stats.collectionsRun++;
+
+            rememberedSet.clear();
         }
 
         void fullCollect() {
             std::vector<Object*> worklist;
-            MarkVisitor visitor(worklist);
+            MarkVisitor visitor(worklist, false);
 
             for (Object* root : roots) {
                 if (root != nullptr and !root->marked) {
@@ -105,17 +150,26 @@ namespace toygc {
             stats.collectionsRun++;
         }
 
+        void recordWrite(Object* _owner) {
+            rememberedSet.insert(_owner);
+        }
+
         const HeapStats& getStats() const {
             return stats;
+        }
+
+        bool isObjectOld(Object* _obj) const {
+            return _obj->isOld;
         }
 
     private:
         std::vector<Object*> youngObjects;
         std::vector<Object*> oldObjects;
         std::vector<Object*> roots;
+        std::unordered_set<Object*> rememberedSet;
         HeapStats stats;
 
-        static constexpr int32_t PROMOTIO_THRESHOLD = 3;
+        static constexpr int32_t PROMOTION_THRESHOLD = 3;
     };
 
 }

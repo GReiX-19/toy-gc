@@ -126,3 +126,51 @@ TEST_CASE("independently rooted element survives even after array slot is cleare
 
     REQUIRE(heap.objectCount() == 2);
 }
+
+TEST_CASE("object promotes to old generation after surviving threshold collections", "[gc][generational]") {
+    toygc::Heap heap;
+    Node* n = heap.allocate<Node>();
+    heap.addRoot(n);
+
+    REQUIRE(heap.youngCount() == 1);
+    REQUIRE(heap.oldCount() == 0);
+
+    heap.minorCollect();
+    heap.minorCollect();
+    REQUIRE(heap.isObjectOld(n) == false);
+
+    heap.minorCollect();
+    REQUIRE(heap.isObjectOld(n) == true);
+
+
+    REQUIRE(heap.youngCount() == 0);
+    REQUIRE(heap.oldCount() == 1);
+}
+
+TEST_CASE("minor collection frees unreachable young garbage", "[gc][generational]") {
+    toygc::Heap heap;
+    heap.allocate<Node>();
+
+    heap.minorCollect();
+
+    REQUIRE(heap.youngCount() == 0);
+}
+
+TEST_CASE("write barrier preserves young object reachable only through old object", "[gc][generational]") {
+    toygc::Heap heap;
+
+    toygc::Pair* p = heap.allocate<toygc::Pair>();
+    heap.addRoot(p);
+
+    for (size_t i = 0; i < 3; ++i)
+        heap.minorCollect();
+
+    REQUIRE(heap.isObjectOld(p) == true);
+
+    Node* young = heap.allocate<Node>();
+    p->first = young;
+
+    heap.minorCollect();
+
+    REQUIRE(heap.youngCount() == 1);
+}

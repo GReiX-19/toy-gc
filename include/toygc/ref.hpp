@@ -24,6 +24,11 @@ namespace toygc {
 
         Ref& operator=(T* _p) {
             m_ptr = _p;
+
+            if (m_owner != nullptr and m_owner->isOld and _p != nullptr and !_p->isOld) {
+                m_owner->heap->recordWrite(m_owner);
+            }
+
             return *this;
         }
 
