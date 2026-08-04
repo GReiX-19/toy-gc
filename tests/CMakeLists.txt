@@ -2,8 +2,7 @@ include(FetchContent)
 
 FetchContent_Declare(
     Catch2
-    GIT_REPOSITORY https://github.com/catchorg/Catch2.git
-    GIT_TAG v3.15.3
+    URL https://github.com/catchorg/Catch2/archive/refs/tags/v3.15.3.zip
 )
 
 FetchContent_MakeAvailable(Catch2)

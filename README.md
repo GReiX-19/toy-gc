@@ -76,7 +76,7 @@ cmake -B build
 cmake --build build
 ```
 
-Tests (Catch2, fetched automatically via `FetchContent` — no system install needed):
+Tests (Catch2, fetched automatically via `FetchContent` — no system install needed (dependencies are fetched via HTTPS archive download, no git required)):
 
 ```bash
 ctest --test-dir build
